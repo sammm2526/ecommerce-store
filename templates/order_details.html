@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    
+    <div style="margin-bottom: 25px;">
+        <a href="{{ url_for('orders') if session.get('role') != 'admin' else url_for('admin_orders') }}" 
+           style="font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
+            ← Back to Order History
+        </a>
+    </div>
+
+    <!-- Receipt Container Card -->
+    <div style="background-color: var(--white); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 40px; box-shadow: var(--shadow); max-width: 900px; margin: 0 auto 50px;">
+        
+        <!-- Header: Invoice Meta details -->
+        <div style="display: flex; justify-content: space-between; border-bottom: 2px solid var(--border-color); padding-bottom: 25px; margin-bottom: 30px; align-items: center; flex-wrap: wrap; gap: 15px;">
+            <div>
+                <h2 style="font-size: 1.75rem; font-weight: 800; color: var(--dark); margin-bottom: 5px;">Order Receipt</h2>
+                <span style="font-size: 1rem; color: var(--muted);">Order Number: <strong style="color: var(--dark);">#SE-{{ "%05d" | format(order.id) }}</strong></span>
+            </div>
+            <div style="text-align: right;">
+                <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 8px;">Date Placed: {{ order.created_at.strftime('%B %d, %Y') }}</p>
+                <!-- Dynamic Status Badge -->
+                {% if order.order_status == 'Pending' %}
+                    <span class="stock-badge" style="background-color: #ffe0b2; color: #e65100; font-size: 0.85rem;">Pending</span>
+                {% elif order.order_status == 'Processing' %}
+                    <span class="stock-badge" style="background-color: #bbdefb; color: #0d47a1; font-size: 0.85rem;">Processing</span>
+                {% elif order.order_status == 'Shipped' %}
+                    <span class="stock-badge" style="background-color: #e1bee7; color: #4a148c; font-size: 0.85rem;">Shipped</span>
+                {% elif order.order_status == 'Delivered' %}
+                    <span class="stock-badge" style="background-color: #c8e6c9; color: #1b5e20; font-size: 0.85rem;">Delivered</span>
+                {% else %}
+                    <span class="stock-badge" style="background-color: #ffcdd2; color: #b71c1c; font-size: 0.85rem;">Cancelled</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Shipping details segment -->
+        <div style="margin-bottom: 35px; background-color: var(--light); padding: 25px; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
+            <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; color: var(--dark); text-transform: uppercase; letter-spacing: 0.5px;">
+                Shipping Coordinates
+            </h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 0.95rem;">
+                <div>
+                    <p style="margin-bottom: 8px;"><strong style="color: var(--dark);">Recipient Name:</strong> {{ order.full_name }}</p>
+                    <p style="margin-bottom: 8px;"><strong style="color: var(--dark);">Phone Number:</strong> {{ order.phone_number }}</p>
+                </div>
+                <div>
+                    <p style="margin-bottom: 8px;"><strong style="color: var(--dark);">Address:</strong> {{ order.shipping_address }}</p>
+                    <p style="margin-bottom: 8px;"><strong style="color: var(--dark);">Location:</strong> {{ order.city }}, {{ order.state }} - {{ order.pin_code }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Purchased items table list -->
+        <div style="margin-bottom: 35px;">
+            <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 15px; color: var(--dark); text-transform: uppercase; letter-spacing: 0.5px;">Items Purchased</h3>
+            <div style="border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); overflow: hidden;">
+                <!-- Header row -->
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; padding: 12px 20px; background-color: var(--light); border-bottom: 1px solid var(--border-color); font-weight: 700; color: var(--dark); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                    <span>Product Details</span>
+                    <span style="text-align: center;">Price</span>
+                    <span style="text-align: center;">Qty</span>
+                    <span style="text-align: right;">Total</span>
+                </div>
+                
+                <!-- Body list rows -->
+                {% for item in order.items %}
+                    <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; padding: 18px 20px; border-bottom: 1px solid var(--border-color); align-items: center; font-size: 0.95rem;">
+                        
+                        <!-- Product Title -->
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <div style="width: 50px; height: 50px; background-color: var(--light); border: 1px solid var(--border-color); border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                {% if item.product.image_url.startswith('http') %}
+                                    <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                {% else %}
+                                    <img src="{{ url_for('static', filename=item.product.image_url) }}" alt="{{ item.product.name }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                {% endif %}
+                            </div>
+                            <span style="font-weight: 700; color: var(--dark);">{{ item.product.name }}</span>
+                        </div>
+                        
+                        <!-- Unit Price -->
+                        <span style="text-align: center; color: var(--muted);">${{ "%.2f" | format(item.price) }}</span>
+                        
+                        <!-- Quantity purchased -->
+                        <span style="text-align: center; font-weight: 600;">{{ item.quantity }}</span>
+                        
+                        <!-- Total row price -->
+                        <span style="text-align: right; font-weight: 700; color: var(--dark);">${{ "%.2f" | format(item.price * item.quantity) }}</span>
+
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Invoice summaries -->
+        <div style="display: flex; justify-content: flex-end;">
+            <div style="width: 300px; font-size: 0.95rem;">
+                
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--muted);">
+                    <span>Tax (5%):</span>
+                    <span style="font-weight: 600; color: var(--dark);">${{ "%.2f" | format(order.total_amount - (order.total_amount / 1.05)) }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; border-top: 2px solid var(--border-color); padding-top: 12px; margin-top: 5px;">
+                    <span style="font-weight: 700; font-size: 1.1rem; color: var(--dark);">Grand Total:</span>
+                    <span style="font-weight: 800; font-size: 1.25rem; color: var(--primary);">${{ "%.2f" | format(order.total_amount) }}</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    
+    <div style="margin-bottom: 20px;">
+        <a href="{{ url_for('cart') }}" style="font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
+            ← Back to Cart
+        </a>
+    </div>
+
+    <h2 class="section-title">Shipping & Checkout</h2>
+
+    <!-- Split Screen Layout: Checkout Inputs on Left, Totals Recap on Right -->
+    <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px; margin-top: 20px; align-items: start; flex-wrap: wrap;">
+        
+        <!-- Left Column: Shipping Form Collection -->
+        <div style="background-color: var(--white); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 35px; box-shadow: var(--shadow);">
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--dark);">
+                Shipping Information
+            </h3>
+            
+            <form action="{{ url_for('checkout') }}" method="POST">
+                
+                <!-- Recipient Full Name -->
+                <div class="form-group">
+                    <label for="fullname" class="form-label">Full Name</label>
+                    <input type="text" id="fullname" name="fullname" class="form-input" 
+                           placeholder="e.g. Alex Johnson" required>
+                </div>
+
+                <!-- Contact Phone Number -->
+                <div class="form-group">
+                    <label for="phone" class="form-label">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" class="form-input" 
+                           placeholder="e.g. +1 555-0199" required>
+                </div>
+
+                <!-- Shipping Address -->
+                <div class="form-group">
+                    <label for="address" class="form-label">Shipping Address</label>
+                    <textarea id="address" name="address" class="form-input" rows="4" 
+                              placeholder="Street Address, Apartment, Suite, Block Number" required style="resize: vertical;"></textarea>
+                </div>
+
+                <!-- Row for City and State -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <!-- City -->
+                    <div class="form-group">
+                        <label for="city" class="form-label">City</label>
+                        <input type="text" id="city" name="city" class="form-input" placeholder="e.g. San Francisco" required>
+                    </div>
+
+                    <!-- State -->
+                    <div class="form-group">
+                        <label for="state" class="form-label">State</label>
+                        <input type="text" id="state" name="state" class="form-input" placeholder="e.g. California" required>
+                    </div>
+                </div>
+
+                <!-- Area Zip Code -->
+                <div class="form-group" style="max-width: 250px;">
+                    <label for="pincode" class="form-label">PIN / Zip Code</label>
+                    <input type="text" id="pincode" name="pincode" class="form-input" placeholder="e.g. 94103" required>
+                </div>
+
+                <!-- Place Order submit button -->
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 20px; padding: 14px;">
+                    Place Order (Pay on Delivery)
+                </button>
+
+            </form>
+        </div>
+
+        <!-- Right Column: Order Items Invoice Summary -->
+        <div style="background-color: var(--white); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 30px; box-shadow: var(--shadow); position: sticky; top: 100px;">
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">Order Items</h3>
+            
+            <!-- List of items to purchase -->
+            <div style="max-height: 250px; overflow-y: auto; margin-bottom: 20px; padding-right: 5px;">
+                {% for item in cart_items %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--border-color);">
+                        <div style="flex: 2; padding-right: 10px;">
+                            <p style="font-weight: 700; font-size: 0.95rem; color: var(--dark); margin: 0;">{{ item.product.name }}</p>
+                            <span style="font-size: 0.8rem; color: var(--muted);">Qty: {{ item.quantity }} &times; ${{ "%.2f" | format(item.product.price) }}</span>
+                        </div>
+                        <span style="font-weight: 700; font-size: 0.95rem; color: var(--dark);">
+                            ${{ "%.2f" | format(item.product.price * item.quantity) }}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Financial breakdown -->
+            <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.9rem; color: var(--muted);">
+                <span>Subtotal</span>
+                <span style="font-weight: 600; color: var(--dark);">${{ "%.2f" | format(subtotal) }}</span>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 0.9rem; color: var(--muted);">
+                <span>Tax (5%)</span>
+                <span style="font-weight: 600; color: var(--dark);">${{ "%.2f" | format(tax) }}</span>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                <span style="font-weight: 700; font-size: 1.1rem;">Grand Total</span>
+                <span style="font-weight: 800; font-size: 1.3rem; color: var(--primary);">${{ "%.2f" | format(grand_total) }}</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

@@ -56,9 +56,9 @@
                 <div class="feature-icon" style="text-align: left; font-size: 2rem;">🛍️</div>
                 <h3 style="margin-bottom: 10px; font-size: 1.25rem; font-weight: 700;">View Orders</h3>
                 <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 20px;">Track customers' shopping invoice details, delivery tracking status, and history.</p>
-                <button class="btn btn-primary" style="width: 100%;" onclick="alert('View Orders is coming soon in a future milestone!')">
+                <a href="{{ url_for('admin_orders') }}" class="btn btn-primary" style="display: block; width: 100%; text-align: center;">
                     Open Orders Log
-                </button>
+                </a>
             </div>
 
             <!-- Action Card 3: View Users -->

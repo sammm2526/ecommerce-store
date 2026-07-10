@@ -16,10 +16,25 @@ app.config.from_object(Config)
 db = SQLAlchemy(app)
 
 # Helper function to check if the uploaded file has an allowed extension.
-# We extract the file extension (after the last dot) and check it against the list.
 def allowed_file(filename):
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+# ==========================================================================
+# CONTEXT PROCESSORS (Injects variables globally into all Jinja2 templates)
+# ==========================================================================
+@app.context_processor
+def inject_cart_count():
+    """
+    Context Processor to compute the total quantity of items in the user's cart.
+    This lets us display 'Cart (X)' in the navigation bar on every page dynamically.
+    """
+    if 'user_id' in session:
+        # Sum the 'quantity' column for the current logged-in user
+        total_items = db.session.query(db.func.sum(Cart.quantity)).filter_by(user_id=session['user_id']).scalar()
+        return dict(cart_count=total_items or 0)
+    return dict(cart_count=0)
 
 
 # ==========================================================================
@@ -27,10 +42,7 @@ def allowed_file(filename):
 # ==========================================================================
 
 class User(db.Model):
-    """
-    User Model represents the 'users' table in the MySQL database.
-    Stores login info, names, passwords, and permission roles.
-    """
+    """User Model representing registered users and admin accounts"""
     __tablename__ = 'users'
     
     id = db.Column(db.Integer, primary_key=True)
@@ -42,35 +54,101 @@ class User(db.Model):
 
 
 class Product(db.Model):
-    """
-    Product Model represents the 'products' table in the MySQL database.
-    Stores catalog information like product description, pricing, inventory stock, and categories.
-    """
+    """Product Model representing inventory items in the store"""
     __tablename__ = 'products'
     
-    # id: Unique identifying ID for the product (Primary Key)
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    price = db.Column(db.Float, nullable=False)
+    image_url = db.Column(db.String(255), nullable=False, default='images/product.png')
+    stock = db.Column(db.Integer, nullable=False, default=0)
+    category = db.Column(db.String(100), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class Cart(db.Model):
+    """
+    Cart Model represents the 'carts' table.
+    Acts as an association table linking a User and a Product with a specific quantity.
+    """
+    __tablename__ = 'carts'
+    
     id = db.Column(db.Integer, primary_key=True)
     
-    # name: Name of the item (String, unique constraints can be added, but not strictly required)
-    name = db.Column(db.String(150), nullable=False)
+    # user_id: Foreign key linking to the User who owns this cart item
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     
-    # description: Long detailed text explaining the features of the item
-    description = db.Column(db.Text, nullable=False)
+    # product_id: Foreign key linking to the Product added to the cart
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
     
-    # price: Selling cost (represented as Float, must be strictly greater than 0)
-    price = db.Column(db.Float, nullable=False)
+    # quantity: Number of items the user wants to buy (must be >= 1)
+    quantity = db.Column(db.Integer, nullable=False, default=1)
     
-    # image_url: Path to the image file (can either point to local uploads or external URLs)
-    image_url = db.Column(db.String(255), nullable=False, default='images/product.png')
-    
-    # stock: Quantity currently available in store inventory (must be >= 0)
-    stock = db.Column(db.Integer, nullable=False, default=0)
-    
-    # category: Product type groupings (e.g., Electronics, Fashion, Home)
-    category = db.Column(db.String(100), nullable=False)
-    
-    # created_at: Record generation timestamp (defaults to the current system time)
+    # created_at: Timestamp when item was first added to cart
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Relationships (helps fetch user and product attributes easily in template loops)
+    user = db.relationship('User', backref=db.backref('cart_items', lazy=True, cascade="all, delete-orphan"))
+    product = db.relationship('Product', backref=db.backref('cart_entries', lazy=True))
+
+
+class Order(db.Model):
+    """
+    Order Model represents the 'orders' table.
+    Stores metadata for complete purchases, including pricing summaries and shipping parameters.
+    """
+    __tablename__ = 'orders'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    
+    # user_id: Foreign key linking to the customer who placed the order
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    
+    # total_amount: Grand total of the invoice (subtotal + tax)
+    total_amount = db.Column(db.Float, nullable=False)
+    
+    # order_status: Current tracking status (Pending, Processing, Shipped, Delivered, Cancelled)
+    order_status = db.Column(db.String(50), nullable=False, default='Pending')
+    
+    # Shipping details collected during checkout
+    full_name = db.Column(db.String(100), nullable=False)
+    phone_number = db.Column(db.String(20), nullable=False)
+    shipping_address = db.Column(db.Text, nullable=False)
+    city = db.Column(db.String(50), nullable=False)
+    state = db.Column(db.String(50), nullable=False)
+    pin_code = db.Column(db.String(10), nullable=False)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Relationships
+    user = db.relationship('User', backref=db.backref('orders_placed', lazy=True))
+
+
+class OrderItem(db.Model):
+    """
+    OrderItem Model represents the 'order_items' table.
+    Stores the specific line items of a placed order, freezing the item's purchase price.
+    """
+    __tablename__ = 'order_items'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    
+    # order_id: Foreign key linking to the parent Order record
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False)
+    
+    # product_id: Foreign key linking to the Product purchased
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
+    
+    # quantity: Quantity purchased of this item
+    quantity = db.Column(db.Integer, nullable=False)
+    
+    # price: Cost per unit at the time of order (ensures historical accuracy if admin edits price later)
+    price = db.Column(db.Float, nullable=False)
+
+    # Relationships
+    order = db.relationship('Order', backref=db.backref('items', lazy=True, cascade="all, delete-orphan"))
+    product = db.relationship('Product', backref=db.backref('ordered_entries', lazy=True))
 
 
 # ==========================================================================
@@ -78,10 +156,7 @@ class Product(db.Model):
 # ==========================================================================
 
 def login_required(f):
-    """
-    Decorator to restrict access to logged-in users only.
-    Redirects unauthenticated users to `/login`.
-    """
+    """Restricts route access to logged-in users only"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session:
@@ -92,10 +167,7 @@ def login_required(f):
 
 
 def admin_required(f):
-    """
-    Decorator to restrict access to Administrators only.
-    Redirects normal users back to the products catalog with an access error.
-    """
+    """Restricts route access to administrators only"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session:
@@ -109,18 +181,18 @@ def admin_required(f):
 
 
 # ==========================================================================
-# ROUTE DEFINITIONS
+# BASE USER ROUTE DEFINITIONS
 # ==========================================================================
 
 @app.route('/')
 def home():
-    """Home Page - unprotected entry page"""
+    """Homepage"""
     return render_template('index.html')
 
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
-    """Registration endpoint for creating new accounts"""
+    """Signup Page"""
     if request.method == 'POST':
         fullname = request.form.get('fullname')
         username = request.form.get('username')
@@ -166,7 +238,7 @@ def register():
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    """Login endpoint for authenticating users"""
+    """Login Page"""
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
@@ -197,7 +269,7 @@ def login():
 
 @app.route('/logout')
 def logout():
-    """Clears sessions and logs out users"""
+    """Clears Session and Logs out"""
     session.clear()
     flash("Logged Out Successfully.", "success")
     return redirect(url_for('home'))
@@ -210,26 +282,18 @@ def logout():
 @app.route('/products')
 @login_required
 def products():
-    """
-    Display Product Catalog (protected).
-    Supports:
-    - Search: filters products by name or category matching query parameter 'search'.
-    - Sorting: sorts products by Name (A-Z), Price Ascending, or Price Descending.
-    """
+    """Product Catalog Search and Sort log"""
     search_query = request.args.get('search', '').strip()
     sort_option = request.args.get('sort', '').strip()
 
-    # Base query for all products
     query = Product.query
 
-    # 1. Search filter: Checks if search text matches product name or category
     if search_query:
         query = query.filter(
             (Product.name.like(f"%{search_query}%")) | 
             (Product.category.like(f"%{search_query}%"))
         )
 
-    # 2. Sorting filter: Re-orders results based on selection
     if sort_option == 'price_asc':
         query = query.order_by(Product.price.asc())
     elif sort_option == 'price_desc':
@@ -237,10 +301,8 @@ def products():
     elif sort_option == 'name_asc':
         query = query.order_by(Product.name.asc())
     else:
-        # Default sort: Show recently added products first
         query = query.order_by(Product.created_at.desc())
 
-    # Run query
     all_products = query.all()
 
     return render_template(
@@ -254,40 +316,28 @@ def products():
 @app.route('/add-product', methods=['GET', 'POST'])
 @admin_required
 def add_product():
-    """
-    Add New Product (Admin Only).
-    GET: Renders creation form.
-    POST: Validates inputs, handles image files/urls, and saves details.
-    """
+    """Add Item (Admin Only)"""
     if request.method == 'POST':
-        # Retrieve form data
         name = request.form.get('name', '').strip()
         category = request.form.get('category', '').strip()
         price_str = request.form.get('price', '').strip()
         stock_str = request.form.get('stock', '').strip()
         image_url = request.form.get('image_url', '').strip()
         description = request.form.get('description', '').strip()
-
-        # Retrieve file upload if available
         image_file = request.files.get('image_file')
 
-        # --- VALIDATION CHECKS ---
-        # 1. Ensure required fields are not empty
         if not name or not category or not price_str or not stock_str or not description:
             flash("Validation Error: All fields except image are required.", "danger")
             return render_template('add_product.html')
 
-        # 2. Validate product name length (minimum 3 characters)
         if len(name) < 3:
             flash("Validation Error: Product name must be at least 3 characters long.", "danger")
             return render_template('add_product.html')
 
-        # 3. Validate description length (minimum 20 characters)
         if len(description) < 20:
             flash("Validation Error: Description must be at least 20 characters long.", "danger")
             return render_template('add_product.html')
 
-        # 4. Validate Price: must be a positive float greater than 0
         try:
             price = float(price_str)
             if price <= 0:
@@ -297,7 +347,6 @@ def add_product():
             flash("Validation Error: Price must be a valid number.", "danger")
             return render_template('add_product.html')
 
-        # 5. Validate Stock: must be a non-negative integer
         try:
             stock = int(stock_str)
             if stock < 0:
@@ -307,34 +356,22 @@ def add_product():
             flash("Validation Error: Stock must be a valid whole number.", "danger")
             return render_template('add_product.html')
 
-        # --- IMAGE FILE HANDLING ---
-        final_image_path = 'images/product.png'  # Default fallback placeholder
+        final_image_path = 'images/product.png'
 
-        # If a file was uploaded by the user
         if image_file and image_file.filename != '':
             if allowed_file(image_file.filename):
-                # Secure the filename against directory traversal exploits
                 original_filename = secure_filename(image_file.filename)
-                # Prefix with a unique timestamp to prevent overwriting identical filenames
                 unique_filename = f"{int(time.time())}_{original_filename}"
-                
-                # Make sure the upload folder exists
                 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-                
-                # Save the file on the server disk
                 save_path = os.path.join(app.config['UPLOAD_FOLDER'], unique_filename)
                 image_file.save(save_path)
-                
-                # Set database link relative path
                 final_image_path = f"images/products/{unique_filename}"
             else:
                 flash("Validation Error: Allowed image formats are PNG, JPG, JPEG, GIF, and WEBP.", "danger")
                 return render_template('add_product.html')
-        # If no file upload, check if they typed a URL link
         elif image_url:
             final_image_path = image_url
 
-        # Create and Save record to MySQL
         new_product = Product(
             name=name,
             description=description,
@@ -356,11 +393,7 @@ def add_product():
 @app.route('/edit-product/<int:id>', methods=['GET', 'POST'])
 @admin_required
 def edit_product(id):
-    """
-    Edit Existing Product (Admin Only).
-    GET: Pre-populates the edit form with current item details.
-    POST: Processes edits, handles updated file uploads, and saves modifications.
-    """
+    """Edit Item (Admin Only)"""
     product = Product.query.get_or_404(id)
 
     if request.method == 'POST':
@@ -372,7 +405,6 @@ def edit_product(id):
         description = request.form.get('description', '').strip()
         image_file = request.files.get('image_file')
 
-        # --- VALIDATION CHECKS ---
         if not name or not category or not price_str or not stock_str or not description:
             flash("Validation Error: All fields except image are required.", "danger")
             return render_template('edit_product.html', product=product)
@@ -403,23 +435,16 @@ def edit_product(id):
             flash("Validation Error: Stock must be a valid whole number.", "danger")
             return render_template('edit_product.html', product=product)
 
-        # --- IMAGE FILE UPDATE HANDLING ---
-        # If user uploaded a new image file, replace the old one
         if image_file and image_file.filename != '':
             if allowed_file(image_file.filename):
-                # If old image was an uploaded file, delete it to save space
                 if product.image_url.startswith('images/products/'):
-                    old_path = os.path.join(
-                        app.config['UPLOAD_FOLDER'], 
-                        os.path.basename(product.image_url)
-                    )
+                    old_path = os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(product.image_url))
                     if os.path.exists(old_path):
                         try:
                             os.remove(old_path)
                         except OSError:
-                            pass # Silently fail if file is locked or missing
+                            pass
                 
-                # Save new file
                 unique_filename = f"{int(time.time())}_{secure_filename(image_file.filename)}"
                 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
                 save_path = os.path.join(app.config['UPLOAD_FOLDER'], unique_filename)
@@ -429,14 +454,9 @@ def edit_product(id):
             else:
                 flash("Validation Error: Allowed image formats are PNG, JPG, JPEG, GIF, and WEBP.", "danger")
                 return render_template('edit_product.html', product=product)
-        # If no file was uploaded, but they changed the image URL text field
         elif image_url:
-            # If they updated the URL and it was previously an uploaded file, clean up old file
             if image_url != product.image_url and product.image_url.startswith('images/products/'):
-                old_path = os.path.join(
-                    app.config['UPLOAD_FOLDER'], 
-                    os.path.basename(product.image_url)
-                )
+                old_path = os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(product.image_url))
                 if os.path.exists(old_path):
                     try:
                         os.remove(old_path)
@@ -445,7 +465,6 @@ def edit_product(id):
             
             product.image_url = image_url
 
-        # Save updates to database
         product.name = name
         product.category = category
         product.price = price
@@ -463,25 +482,17 @@ def edit_product(id):
 @app.route('/delete-product/<int:id>')
 @admin_required
 def delete_product(id):
-    """
-    Delete Product (Admin Only).
-    Removes database record. If the image was uploaded locally, deletes it from disk.
-    """
+    """Delete Item (Admin Only)"""
     product = Product.query.get_or_404(id)
 
-    # Clean up locally uploaded image from the server directory
     if product.image_url.startswith('images/products/'):
-        file_path = os.path.join(
-            app.config['UPLOAD_FOLDER'], 
-            os.path.basename(product.image_url)
-        )
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(product.image_url))
         if os.path.exists(file_path):
             try:
                 os.remove(file_path)
             except OSError:
                 pass
 
-    # Delete record from database
     db.session.delete(product)
     db.session.commit()
 
@@ -497,35 +508,301 @@ def product_details(id):
     return render_template('product_details.html', product=product)
 
 
+# ==========================================================================
+# SHOPPING CART SYSTEM
+# ==========================================================================
+
 @app.route('/cart')
 @login_required
 def cart():
-    """Placeholder cart route"""
-    return "Cart Page"
+    """
+    Renders the Customer's Shopping Cart page.
+    Queries active Cart rows, computes Subtotal, Tax (5%), and Grand Total.
+    """
+    user_id = session['user_id']
+    cart_items = Cart.query.filter_by(user_id=user_id).all()
+
+    # Calculate monetary summaries
+    subtotal = 0
+    for item in cart_items:
+        subtotal += item.product.price * item.quantity
+    
+    tax = subtotal * 0.05
+    grand_total = subtotal + tax
+
+    return render_template(
+        'cart.html', 
+        cart_items=cart_items, 
+        subtotal=subtotal, 
+        tax=tax, 
+        grand_total=grand_total
+    )
 
 
-@app.route('/checkout')
+@app.route('/add-to-cart/<int:product_id>', methods=['POST'])
+@login_required
+def add_to_cart(product_id):
+    """
+    Adds a Product to the logged-in user's cart.
+    1. Checks if the item is out of stock.
+    2. Checks if user already has it in cart; updates quantity or inserts a new row.
+    3. Prevents user from requesting more quantity than available inventory stock.
+    """
+    product = Product.query.get_or_404(product_id)
+    user_id = session['user_id']
+
+    # Validation: Prevent adding if stock is 0
+    if product.stock <= 0:
+        flash("Out of Stock: This product is currently unavailable.", "danger")
+        return redirect(request.referrer or url_for('products'))
+
+    # Check if item exists in user's cart
+    cart_item = Cart.query.filter_by(user_id=user_id, product_id=product_id).first()
+
+    if cart_item:
+        # Check stock limits
+        if cart_item.quantity + 1 > product.stock:
+            flash(f"Out of Stock: Cannot add more items. Only {product.stock} units available in stock.", "warning")
+        else:
+            cart_item.quantity += 1
+            db.session.commit()
+            flash("Added to Cart: Quantity updated.", "success")
+    else:
+        # Create new cart row
+        new_cart_item = Cart(user_id=user_id, product_id=product_id, quantity=1)
+        db.session.add(new_cart_item)
+        db.session.commit()
+        flash("Added to Cart.", "success")
+
+    return redirect(request.referrer or url_for('products'))
+
+
+@app.route('/update-cart/<int:cart_id>', methods=['POST'])
+@login_required
+def update_cart(cart_id):
+    """
+    Increments or Decrements a cart item's quantity.
+    Checks parameters `action` sent by the form:
+    - 'increase': Increments quantity up to the product's maximum available stock.
+    - 'decrease': Decrements quantity down. If quantity falls below 1, removes the item from database.
+    """
+    cart_item = Cart.query.get_or_404(cart_id)
+    
+    # Safety Check: Verify current user owns this cart entry
+    if cart_item.user_id != session['user_id']:
+        flash("Access Denied: Unauthorized operation.", "danger")
+        return redirect(url_for('cart'))
+
+    action = request.form.get('action')
+
+    if action == 'increase':
+        # Check available stock
+        if cart_item.quantity + 1 > cart_item.product.stock:
+            flash(f"Out of Stock: Only {cart_item.product.stock} units available.", "warning")
+        else:
+            cart_item.quantity += 1
+            db.session.commit()
+            flash("Quantity Updated.", "success")
+            
+    elif action == 'decrease':
+        if cart_item.quantity - 1 < 1:
+            # Remove item if quantity falls to zero
+            db.session.delete(cart_item)
+            db.session.commit()
+            flash("Item Removed.", "success")
+        else:
+            cart_item.quantity -= 1
+            db.session.commit()
+            flash("Quantity Updated.", "success")
+
+    return redirect(url_for('cart'))
+
+
+@app.route('/remove-from-cart/<int:cart_id>')
+@login_required
+def remove_from_cart(cart_id):
+    """Deletes an item from the user's shopping cart"""
+    cart_item = Cart.query.get_or_404(cart_id)
+
+    # Safety Check
+    if cart_item.user_id != session['user_id']:
+        flash("Access Denied: Unauthorized operation.", "danger")
+        return redirect(url_for('cart'))
+
+    db.session.delete(cart_item)
+    db.session.commit()
+
+    flash("Item Removed.", "success")
+    return redirect(url_for('cart'))
+
+
+# ==========================================================================
+# CHECKOUT & ORDER PLACEMENT
+# ==========================================================================
+
+@app.route('/checkout', methods=['GET', 'POST'])
 @login_required
 def checkout():
-    """Placeholder checkout route"""
-    return "Checkout Page"
+    """
+    Checkout Route.
+    GET: Displays shipping form and order totals summary.
+    POST: Validates inputs, checks final stock counts, compiles Order & OrderItem rows,
+          deducts product stock, and flushes the shopping cart.
+    """
+    user_id = session['user_id']
+    cart_items = Cart.query.filter_by(user_id=user_id).all()
+
+    # Validation: Prevent checkout if cart is empty
+    if not cart_items:
+        flash("Checkout: Your cart is empty. Add products before checking out.", "warning")
+        return redirect(url_for('cart'))
+
+    # Calculate monetary summaries
+    subtotal = sum(item.product.price * item.quantity for item in cart_items)
+    tax = subtotal * 0.05
+    grand_total = subtotal + tax
+
+    if request.method == 'POST':
+        # Collect shipping parameters
+        fullname = request.form.get('fullname', '').strip()
+        phone = request.form.get('phone', '').strip()
+        address = request.form.get('address', '').strip()
+        city = request.form.get('city', '').strip()
+        state = request.form.get('state', '').strip()
+        pincode = request.form.get('pincode', '').strip()
+
+        # Validation: Verify all inputs are entered
+        if not fullname or not phone or not address or not city or not state or not pincode:
+            flash("Validation Error: All shipping fields are required.", "danger")
+            return render_template(
+                'checkout.html', 
+                cart_items=cart_items, 
+                subtotal=subtotal, 
+                tax=tax, 
+                grand_total=grand_total
+            )
+
+        # Validation: Double check inventory stock levels before executing purchase transaction
+        for item in cart_items:
+            if item.product.stock < item.quantity:
+                flash(f"Order Cancelled: '{item.product.name}' does not have enough stock. (Available: {item.product.stock})", "danger")
+                return redirect(url_for('cart'))
+
+        # 1. Create Parent Order Record
+        new_order = Order(
+            user_id=user_id,
+            total_amount=grand_total,
+            order_status='Pending',
+            full_name=fullname,
+            phone_number=phone,
+            shipping_address=address,
+            city=city,
+            state=state,
+            pin_code=pincode
+        )
+        db.session.add(new_order)
+        db.session.commit()  # Committing generates new_order.id
+
+        # 2. Compile Order Items, Deduct Stock, and Clear Cart
+        for item in cart_items:
+            # Create OrderItem entry
+            order_item = OrderItem(
+                order_id=new_order.id,
+                product_id=item.product_id,
+                quantity=item.quantity,
+                price=item.product.price  # freeze current price
+            )
+            db.session.add(order_item)
+
+            # Deduct inventory stock levels
+            item.product.stock -= item.quantity
+
+            # Remove row from user's shopping cart
+            db.session.delete(item)
+
+        # Commit transaction
+        db.session.commit()
+
+        flash("Order Placed Successfully.", "success")
+        return redirect(url_for('orders'))
+
+    return render_template(
+        'checkout.html', 
+        cart_items=cart_items, 
+        subtotal=subtotal, 
+        tax=tax, 
+        grand_total=grand_total
+    )
 
 
-@app.route('/dashboard')
+# ==========================================================================
+# ORDER HISTORY
+# ==========================================================================
+
+@app.route('/orders')
 @login_required
-def dashboard():
-    """Placeholder user dashboard"""
-    return "Dashboard Page"
+def orders():
+    """Displays order history logs for the current logged-in customer"""
+    user_id = session['user_id']
+    user_orders = Order.query.filter_by(user_id=user_id).order_by(Order.created_at.desc()).all()
+    return render_template('orders.html', orders=user_orders)
+
+
+@app.route('/order/<int:id>')
+@login_required
+def order_details(id):
+    """
+    Displays the details and lines items of a specific Order.
+    Ensures that only the order owner or an Admin can view the receipt.
+    """
+    order = Order.query.get_or_404(id)
+
+    # Protection: Restrict viewing to order creator or administrator
+    if order.user_id != session['user_id'] and session.get('role') != 'admin':
+        flash("Access Denied: Unauthorized request.", "danger")
+        return redirect(url_for('orders'))
+
+    return render_template('order_details.html', order=order)
+
+
+# ==========================================================================
+# ADMIN ORDER PANEL
+# ==========================================================================
+
+@app.route('/admin/orders')
+@admin_required
+def admin_orders():
+    """Displays all placed orders in the store for Admin status changes"""
+    all_orders = Order.query.order_by(Order.created_at.desc()).all()
+    return render_template('admin_orders.html', orders=all_orders)
+
+
+@app.route('/admin/update-order-status/<int:order_id>', methods=['POST'])
+@admin_required
+def update_order_status(order_id):
+    """
+    Handles Order Status updates submitted by the administrator.
+    Status choices: Pending, Processing, Shipped, Delivered, Cancelled.
+    """
+    order = Order.query.get_or_404(order_id)
+    new_status = request.form.get('status')
+
+    ALLOWED_STATUSES = {'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'}
+    
+    if new_status in ALLOWED_STATUSES:
+        order.order_status = new_status
+        db.session.commit()
+        flash("Order status updated successfully.", "success")
+    else:
+        flash("Error: Invalid status selected.", "danger")
+
+    return redirect(url_for('admin_orders'))
 
 
 @app.route('/admin')
 @admin_required
 def admin():
-    """
-    Admin Dashboard (protected).
-    Queries and displays store metrics: Total Products, Total Users, and Total Admins.
-    """
-    # Query database metrics
+    """Admin Dashboard statistics card counter"""
     total_products = Product.query.count()
     total_users = User.query.filter_by(role='user').count()
     total_admins = User.query.filter_by(role='admin').count()
@@ -540,7 +817,6 @@ def admin():
 
 # 4. Start the Application Server
 if __name__ == '__main__':
-    # Context manager triggers automatic table compilation
     with app.app_context():
         db.create_all()
         print("✅ Database tables created successfully!")

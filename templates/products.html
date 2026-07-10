@@ -17,7 +17,7 @@
         {% endif %}
     </div>
 
-    <!-- Search & Sort Filter Control Form (Submits to /products via GET) -->
+    <!-- Search & Sort Filter Control Form -->
     <form method="GET" action="{{ url_for('products') }}" 
           style="display: flex; gap: 15px; margin-bottom: 45px; flex-wrap: wrap; align-items: center; background-color: var(--white); padding: 20px; border-radius: var(--border-radius); border: 1px solid var(--border-color); box-shadow: var(--shadow);">
         
@@ -43,7 +43,6 @@
         <div style="display: flex; gap: 10px; align-self: flex-end; margin-top: 5px;">
             <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">Filter</button>
             {% if search or sort %}
-                <!-- A simple link to clear search filters and reload page -->
                 <a href="{{ url_for('products') }}" class="btn btn-secondary" style="padding: 12px 24px; text-decoration: none;">
                     Clear
                 </a>
@@ -55,16 +54,13 @@
     {% if products %}
         <div class="product-grid">
             
-            <!-- Jinja2 Loop: Iterates through each product fetched from MySQL -->
             {% for product in products %}
                 <div class="product-card">
                     <!-- Product Image -->
                     <div class="product-image-container">
                         {% if product.image_url.startswith('http') %}
-                            <!-- If image_url is an external web link -->
                             <img src="{{ product.image_url }}" alt="{{ product.name }}">
                         {% else %}
-                            <!-- If image_url is stored in server static assets -->
                             <img src="{{ url_for('static', filename=product.image_url) }}" alt="{{ product.name }}">
                         {% endif %}
                     </div>
@@ -90,21 +86,35 @@
                             {% endif %}
                         </div>
 
-                        <p class="product-desc">{{ product.description | truncate(90) }}</p>
+                        <p class="product-desc">{{ product.description | truncate(80) }}</p>
                         
                         <!-- Action Buttons -->
-                        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
-                            <a href="{{ url_for('product_details', id=product.id) }}" class="btn btn-primary btn-card" style="text-align: center; text-decoration: none;">
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: auto; width: 100%;">
+                            <!-- Add to Cart Form (Disabled if Stock is 0) -->
+                            <form action="{{ url_for('add_to_cart', product_id=product.id) }}" method="POST" style="width: 100%;">
+                                {% if product.stock == 0 %}
+                                    <button type="submit" class="btn btn-secondary btn-card" style="cursor: not-allowed; opacity: 0.6; width: 100%;" disabled>
+                                        ❌ Out of Stock
+                                    </button>
+                                {% else %}
+                                    <button type="submit" class="btn btn-primary btn-card" style="width: 100%;">
+                                        🛒 Add to Cart
+                                    </button>
+                                {% endif %}
+                            </form>
+
+                            <!-- View Details Button -->
+                            <a href="{{ url_for('product_details', id=product.id) }}" class="btn btn-secondary btn-card" style="text-align: center; text-decoration: none; width: 100%;">
                                 View Details
                             </a>
                             
-                            <!-- Admin specific action shortcuts -->
+                            <!-- Admin Specific Edit/Delete Actions -->
                             {% if session.get('role') == 'admin' %}
                                 <div style="display: flex; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 5px;">
-                                    <a href="{{ url_for('edit_product', id=product.id) }}" class="btn btn-secondary btn-card" style="text-align: center; text-decoration: none; padding: 6px;">
+                                    <a href="{{ url_for('edit_product', id=product.id) }}" class="btn btn-secondary btn-card" style="text-align: center; text-decoration: none; padding: 6px; flex: 1;">
                                         ✏️ Edit
                                     </a>
-                                    <a href="{{ url_for('delete_product', id=product.id) }}" class="btn btn-danger btn-card" style="text-align: center; text-decoration: none; padding: 6px;"
+                                    <a href="{{ url_for('delete_product', id=product.id) }}" class="btn btn-danger btn-card" style="text-align: center; text-decoration: none; padding: 6px; flex: 1;"
                                        onclick="return confirm('Are you sure you want to delete this product?');">
                                         🗑️ Delete
                                     </a>
@@ -117,12 +127,11 @@
 
         </div>
     {% else %}
-        <!-- Displayed if database queries return empty results -->
         <div style="text-align: center; padding: 60px 20px; background-color: var(--white); border-radius: var(--border-radius); border: 1px solid var(--border-color); box-shadow: var(--shadow);">
             <div style="font-size: 3rem; margin-bottom: 20px;">🔍</div>
             <h3 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 10px;">No Products Found</h3>
             <p style="color: var(--muted); max-width: 400px; margin: 0 auto 20px;">
-                We couldn't find any products matching your search criteria. Try modifying your filters or search keywords.
+                We couldn't find any products matching your search criteria.
             </p>
             <a href="{{ url_for('products') }}" class="btn btn-primary">Reset Catalog</a>
         </div>

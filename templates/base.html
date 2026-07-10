@@ -32,10 +32,18 @@
                     {% if session.get('role') == 'admin' %}
                         <!-- Admin Specific Link -->
                         <li class="nav-item"><a href="{{ url_for('admin') }}">Admin Panel</a></li>
+                        <li class="nav-item"><a href="{{ url_for('admin_orders') }}">Admin Orders</a></li>
                     {% else %}
                         <!-- Regular User Specific Link -->
-                        <li class="nav-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                        <li class="nav-item"><a href="{{ url_for('orders') }}">My Orders</a></li>
                     {% endif %}
+                    
+                    <!-- Shopping Cart with dynamic count badge -->
+                    <li class="nav-item">
+                        <a href="{{ url_for('cart') }}" style="font-weight: 600;">
+                            🛒 Cart ({{ cart_count }})
+                        </a>
+                    </li>
                     
                     <!-- Logout action with welcome greeting -->
                     <li class="nav-item">
@@ -53,7 +61,6 @@
     </header>
 
     <!-- Flash Message Container -->
-    <!-- Flash messages are short notifications sent from python (app.py) to inform users of actions. -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             <div class="container" style="padding-bottom: 0;">
