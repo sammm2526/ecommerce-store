@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopEase - Online Shopping Store</title>
+    
+    <!-- Link to Google Font (Inter) for modern, clean typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Link to our CSS stylesheet using Flask's url_for function. -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <!-- Responsive Navigation Bar -->
+    <header class="header">
+        <nav class="nav-container">
+            <!-- Brand Logo -->
+            <a href="{{ url_for('home') }}" class="logo">ShopEase</a>
+            
+            <!-- Dynamic Navigation Links based on user session status -->
+            <ul class="nav-links">
+                <li class="nav-item"><a href="{{ url_for('home') }}">Home</a></li>
+                
+                {% if session.get('user_id') %}
+                    <!-- Displayed only to logged-in users -->
+                    <li class="nav-item"><a href="{{ url_for('products') }}">Products</a></li>
+                    
+                    {% if session.get('role') == 'admin' %}
+                        <!-- Admin Specific Link -->
+                        <li class="nav-item"><a href="{{ url_for('admin') }}">Admin Panel</a></li>
+                    {% else %}
+                        <!-- Regular User Specific Link -->
+                        <li class="nav-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    {% endif %}
+                    
+                    <!-- Logout action with welcome greeting -->
+                    <li class="nav-item">
+                        <a href="{{ url_for('logout') }}" style="font-weight: 600; color: #d93025;">
+                            Logout ({{ session.get('username') }})
+                        </a>
+                    </li>
+                {% else %}
+                    <!-- Displayed only to unauthenticated visitors -->
+                    <li class="nav-item"><a href="{{ url_for('login') }}">Login</a></li>
+                    <li class="nav-item"><a href="{{ url_for('register') }}">Register</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Flash Message Container -->
+    <!-- Flash messages are short notifications sent from python (app.py) to inform users of actions. -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container" style="padding-bottom: 0;">
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                        <!-- We apply a dynamic class category (e.g., flash-success, flash-danger) for styling -->
+                        <div class="flash-message flash-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <!-- Jinja2 content block -->
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Site Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2026 ShopEase. All rights reserved.</p>
+        </div>
+    </footer>
+
+</body>
+</html>

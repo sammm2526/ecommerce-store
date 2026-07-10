@@ -1,0 +1,96 @@
+<!-- Extend the master layout from base.html -->
+{% extends "base.html" %}
+
+<!-- Inject child content into the 'content' block of base.html -->
+{% block content %}
+
+    <!-- 1. Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Welcome to ShopEase</h1>
+            <p>Your one-stop destination for online shopping.</p>
+            <div class="hero-buttons">
+                <!-- Buttons linking to Products and Registration pages -->
+                <a href="{{ url_for('products') }}" class="btn btn-primary">Browse Products</a>
+                <a href="{{ url_for('register') }}" class="btn btn-secondary">Register</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Featured Products Section -->
+    <section class="container">
+        <h2 class="section-title">Featured Products</h2>
+        <div class="product-grid">
+            
+            <!-- Featured Product 1 -->
+            <div class="product-card">
+                <div class="product-image-container">
+                    <img src="{{ url_for('static', filename='images/product.png') }}" alt="Premium Wireless Headphones">
+                </div>
+                <div class="product-details">
+                    <h3 class="product-name">Wireless Headphones Pro</h3>
+                    <p class="product-price">$149.99</p>
+                    <p class="product-desc">Experience immersive high-fidelity sound with advanced active noise cancellation and 40-hour battery life.</p>
+                    <a href="{{ url_for('products') }}" class="btn btn-primary btn-card">View Details</a>
+                </div>
+            </div>
+
+            <!-- Featured Product 2 -->
+            <div class="product-card">
+                <div class="product-image-container">
+                    <img src="{{ url_for('static', filename='images/product.png') }}" alt="Premium Wireless Headphones">
+                </div>
+                <div class="product-details">
+                    <h3 class="product-name">Elite Smart Watch</h3>
+                    <p class="product-price">$299.99</p>
+                    <p class="product-desc">Track your fitness metrics, check notifications, and make payments with our sleekest water-resistant wearable.</p>
+                    <a href="{{ url_for('products') }}" class="btn btn-primary btn-card">View Details</a>
+                </div>
+            </div>
+
+            <!-- Featured Product 3 -->
+            <div class="product-card">
+                <div class="product-image-container">
+                    <img src="{{ url_for('static', filename='images/product.png') }}" alt="Premium Wireless Headphones">
+                </div>
+                <div class="product-details">
+                    <h3 class="product-name">Noise Cancelling Earbuds</h3>
+                    <p class="product-price">$99.99</p>
+                    <p class="product-desc">Compact, wireless earbuds providing crystalline audio quality, touch control sensors, and rapid case charging.</p>
+                    <a href="{{ url_for('products') }}" class="btn btn-primary btn-card">View Details</a>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- 3. Why Choose Us Section -->
+    <section class="container" style="padding-top: 0;">
+        <h2 class="section-title">Why Choose Us</h2>
+        <div class="features-grid">
+            
+            <!-- Feature 1 -->
+            <div class="feature-card">
+                <div class="feature-icon">🚚</div>
+                <h3>Free Shipping</h3>
+                <p>Enjoy free and secure shipping on all orders over $50, delivered straight to your door step.</p>
+            </div>
+
+            <!-- Feature 2 -->
+            <div class="feature-card">
+                <div class="feature-icon">🔒</div>
+                <h3>Secure Payments</h3>
+                <p>Your transactions are safe with us. We use state-of-the-art encryption methods to secure checkout.</p>
+            </div>
+
+            <!-- Feature 3 -->
+            <div class="feature-card">
+                <div class="feature-icon">🕒</div>
+                <h3>24/7 Support</h3>
+                <p>Have questions? Our support team is available round-the-clock to assist you with order concerns.</p>
+            </div>
+
+        </div>
+    </section>
+
+{% endblock %}

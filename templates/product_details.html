@@ -1,0 +1,87 @@
+<!-- Extend the master layout from base.html -->
+{% extends "base.html" %}
+
+<!-- Inject child content into the 'content' block of base.html -->
+{% block content %}
+<div class="container">
+    
+    <!-- Link to go back to the catalog -->
+    <div style="margin-bottom: 30px;">
+        <a href="{{ url_for('products') }}" style="font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
+            ← Back to Products
+        </a>
+    </div>
+
+    <!-- Product Details Display Layout (Split Grid on large screens, Stacked on mobile) -->
+    <div class="product-details-container">
+        
+        <!-- Left Side: Image Container -->
+        <div class="product-details-image">
+            {% if product.image_url.startswith('http') %}
+                <img src="{{ product.image_url }}" alt="{{ product.name }}">
+            {% else %}
+                <img src="{{ url_for('static', filename=product.image_url) }}" alt="{{ product.name }}">
+            {% endif %}
+        </div>
+
+        <!-- Right Side: Details and Actions -->
+        <div class="product-details-info">
+            
+            <!-- Category Badge -->
+            <span class="product-details-category">{{ product.category }}</span>
+            
+            <!-- Product Name -->
+            <h1 class="product-details-title">{{ product.name }}</h1>
+            
+            <!-- Product Price -->
+            <div class="product-details-price">${{ "%.2f" | format(product.price) }}</div>
+            
+            <!-- Stock Status Badge: Dynamic evaluations -->
+            <div style="margin: 20px 0;">
+                {% if product.stock == 0 %}
+                    <span class="stock-badge stock-out">Out of Stock</span>
+                {% elif product.stock <= 5 %}
+                    <span class="stock-badge stock-low">Low Stock (Only {{ product.stock }} left!)</span>
+                {% else %}
+                    <span class="stock-badge stock-in">In Stock ({{ product.stock }} available)</span>
+                {% endif %}
+            </div>
+
+            <!-- Description -->
+            <div class="product-details-desc">
+                <h3>Product Description</h3>
+                <p>{{ product.description }}</p>
+            </div>
+
+            <!-- Shopping / Action Controls -->
+            <div style="margin-top: 40px; display: flex; flex-direction: column; gap: 15px;">
+                <!-- Placeholder Add to Cart Button (disabled if out of stock) -->
+                {% if product.stock == 0 %}
+                    <button class="btn btn-secondary" style="width: 100%; cursor: not-allowed; opacity: 0.6;" disabled>
+                        ❌ Out of Stock
+                    </button>
+                {% else %}
+                    <button class="btn btn-primary" style="width: 100%;" onclick="alert('Shopping Cart is coming in a future milestone!')">
+                        🛒 Add to Cart
+                    </button>
+                {% endif %}
+
+                <!-- Admin Action Buttons (Visible only if user is Admin) -->
+                {% if session.get('role') == 'admin' %}
+                    <div style="display: flex; gap: 15px; margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                        <a href="{{ url_for('edit_product', id=product.id) }}" class="btn btn-secondary" style="flex: 1; text-align: center;">
+                            ✏️ Edit Product
+                        </a>
+                        <a href="{{ url_for('delete_product', id=product.id) }}" class="btn btn-danger" style="flex: 1; text-align: center;" 
+                           onclick="return confirm('Are you sure you want to delete this product? This action cannot be undone.');">
+                            🗑️ Delete Product
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+
+        </div>
+
+    </div>
+</div>
+{% endblock %}

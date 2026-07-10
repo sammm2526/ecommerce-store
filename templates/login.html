@@ -1,0 +1,39 @@
+<!-- Extend the master layout from base.html -->
+{% extends "base.html" %}
+
+<!-- Inject child content into the 'content' block of base.html -->
+{% block content %}
+<div class="container">
+    <!-- Form Box Container -->
+    <div class="form-container">
+        <h2 class="form-title">Login to ShopEase</h2>
+        
+        <!-- Standard HTML form structure. 
+             Since this is milestone 2 and we do not implement authentication yet, 
+             this form will submit to nowhere for now, but it matches standard forms. -->
+        <form action="#" method="POST">
+            
+            <!-- Email Input Group -->
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" id="email" name="email" class="form-input" placeholder="e.g., alex@example.com" required>
+            </div>
+            
+            <!-- Password Input Group -->
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-input" placeholder="Enter your password" required>
+            </div>
+            
+            <!-- Submit Button -->
+            <button type="submit" class="btn btn-primary form-btn">Login</button>
+            
+        </form>
+        
+        <!-- Redirect Link to Register Page -->
+        <div class="form-footer">
+            <p>Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

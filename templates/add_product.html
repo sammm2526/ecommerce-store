@@ -1,0 +1,97 @@
+<!-- Extend the master layout from base.html -->
+{% extends "base.html" %}
+
+<!-- Inject child content into the 'content' block of base.html -->
+{% block content %}
+<div class="container">
+    
+    <!-- Link to go back to the catalog -->
+    <div style="margin-bottom: 20px;">
+        <a href="{{ url_for('products') }}" style="font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
+            ← Back to Products
+        </a>
+    </div>
+
+    <!-- Form Container Card -->
+    <div class="form-container" style="max-width: 600px; margin: 0 auto 50px;">
+        <h2 class="form-title">Add New Product</h2>
+        
+        <!-- CRITICAL BEGINNER TIP: 
+             If a form contains file upload elements (<input type="file">), you MUST include
+             enctype="multipart/form-data" on the <form> tag. 
+             If you forget this, the browser will only send the filename string to the server, 
+             and the actual image file bytes will be lost! -->
+        <form action="{{ url_for('add_product') }}" method="POST" enctype="multipart/form-data">
+            
+            <!-- Product Name Input -->
+            <div class="form-group">
+                <label for="name" class="form-label">Product Name</label>
+                <input type="text" id="name" name="name" class="form-input" 
+                       placeholder="e.g., Wireless Gaming Headphones" minlength="3" required>
+                <small style="color: var(--muted); font-size: 0.8rem;">Minimum 3 characters required.</small>
+            </div>
+
+            <!-- Category Input -->
+            <div class="form-group">
+                <label for="category" class="form-label">Category</label>
+                <input type="text" id="category" name="category" class="form-input" 
+                       placeholder="e.g., Electronics, Accessories, Home" required>
+            </div>
+
+            <!-- Double Column for Price and Stock -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <!-- Price Input -->
+                <div class="form-group">
+                    <label for="price" class="form-label">Price ($)</label>
+                    <input type="number" id="price" name="price" class="form-input" 
+                           placeholder="99.99" step="0.01" min="0.01" required>
+                    <small style="color: var(--muted); font-size: 0.8rem;">Must be greater than $0.</small>
+                </div>
+
+                <!-- Stock Input -->
+                <div class="form-group">
+                    <label for="stock" class="form-label">Stock Quantity</label>
+                    <input type="number" id="stock" name="stock" class="form-input" 
+                           placeholder="50" min="0" required>
+                    <small style="color: var(--muted); font-size: 0.8rem;">Cannot be negative.</small>
+                </div>
+            </div>
+
+            <!-- Image File Upload Input -->
+            <div class="form-group" style="background-color: var(--light); padding: 15px; border-radius: var(--border-radius-sm); border: 1px dashed var(--border-color); margin-top: 10px;">
+                <label for="image_file" class="form-label" style="margin-bottom: 5px;">Upload Product Image</label>
+                <input type="file" id="image_file" name="image_file" accept="image/*" style="font-size: 0.9rem;">
+                <small style="color: var(--muted); display: block; margin-top: 5px;">Supports PNG, JPG, JPEG, GIF, and WEBP formats.</small>
+            </div>
+
+            <div style="text-align: center; margin: 15px 0; font-weight: 600; color: var(--muted); font-size: 0.9rem;">
+                — OR —
+            </div>
+
+            <!-- Image URL Input (Optional alternative) -->
+            <div class="form-group">
+                <label for="image_url" class="form-label">Use Image URL</label>
+                <input type="url" id="image_url" name="image_url" class="form-input" 
+                       placeholder="https://example.com/image.jpg">
+                <small style="color: var(--muted); font-size: 0.8rem;">Enter a web link to an image (optional).</small>
+            </div>
+
+            <!-- Description Textarea Input -->
+            <div class="form-group">
+                <label for="description" class="form-label">Description</label>
+                <textarea id="description" name="description" class="form-input" rows="5" 
+                          placeholder="Provide a detailed description of the product's features, specifications, and box contents..." 
+                          minlength="20" required style="resize: vertical;"></textarea>
+                <small style="color: var(--muted); font-size: 0.8rem;">Minimum 20 characters required.</small>
+            </div>
+
+            <!-- Form Submit Buttons -->
+            <div style="display: flex; gap: 15px; margin-top: 30px;">
+                <button type="submit" class="btn btn-primary" style="flex: 2;">Add Product</button>
+                <a href="{{ url_for('products') }}" class="btn btn-secondary" style="flex: 1; text-align: center;">Cancel</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}

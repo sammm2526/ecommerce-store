@@ -1,0 +1,103 @@
+<!-- Extend the master layout from base.html -->
+{% extends "base.html" %}
+
+<!-- Inject child content into the 'content' block of base.html -->
+{% block content %}
+<div class="container">
+    
+    <!-- Link to go back to the catalog -->
+    <div style="margin-bottom: 20px;">
+        <a href="{{ url_for('products') }}" style="font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
+            ← Back to Products
+        </a>
+    </div>
+
+    <!-- Form Container Card -->
+    <div class="form-container" style="max-width: 600px; margin: 0 auto 50px;">
+        <h2 class="form-title">Edit Product Details</h2>
+        
+        <!-- We must keep enctype="multipart/form-data" here too, as editing allows replacing the image file! -->
+        <form action="{{ url_for('edit_product', id=product.id) }}" method="POST" enctype="multipart/form-data">
+            
+            <!-- Current Product Image Thumbnail Preview -->
+            <div style="margin-bottom: 20px; background-color: var(--light); padding: 15px; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); text-align: center;">
+                <p style="font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">Current Image Preview</p>
+                {% if product.image_url.startswith('http') %}
+                    <img src="{{ product.image_url }}" alt="{{ product.name }}" style="max-height: 120px; border-radius: 8px; box-shadow: var(--shadow); object-fit: contain;">
+                {% else %}
+                    <img src="{{ url_for('static', filename=product.image_url) }}" alt="{{ product.name }}" style="max-height: 120px; border-radius: 8px; box-shadow: var(--shadow); object-fit: contain;">
+                {% endif %}
+            </div>
+
+            <!-- Product Name Input -->
+            <div class="form-group">
+                <label for="name" class="form-label">Product Name</label>
+                <input type="text" id="name" name="name" class="form-input" 
+                       value="{{ product.name }}" minlength="3" required>
+                <small style="color: var(--muted); font-size: 0.8rem;">Minimum 3 characters required.</small>
+            </div>
+
+            <!-- Category Input -->
+            <div class="form-group">
+                <label for="category" class="form-label">Category</label>
+                <input type="text" id="category" name="category" class="form-input" 
+                       value="{{ product.category }}" required>
+            </div>
+
+            <!-- Double Column for Price and Stock -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <!-- Price Input -->
+                <div class="form-group">
+                    <label for="price" class="form-label">Price ($)</label>
+                    <input type="number" id="price" name="price" class="form-input" 
+                           value="{{ product.price }}" step="0.01" min="0.01" required>
+                    <small style="color: var(--muted); font-size: 0.8rem;">Must be greater than $0.</small>
+                </div>
+
+                <!-- Stock Input -->
+                <div class="form-group">
+                    <label for="stock" class="form-label">Stock Quantity</label>
+                    <input type="number" id="stock" name="stock" class="form-input" 
+                           value="{{ product.stock }}" min="0" required>
+                    <small style="color: var(--muted); font-size: 0.8rem;">Cannot be negative.</small>
+                </div>
+            </div>
+
+            <!-- Replace Image File Upload Input -->
+            <div class="form-group" style="background-color: var(--light); padding: 15px; border-radius: var(--border-radius-sm); border: 1px dashed var(--border-color); margin-top: 10px;">
+                <label for="image_file" class="form-label" style="margin-bottom: 5px;">Replace Product Image File</label>
+                <input type="file" id="image_file" name="image_file" accept="image/*" style="font-size: 0.9rem;">
+                <small style="color: var(--muted); display: block; margin-top: 5px;">Leave empty to keep current image. Supports PNG, JPG, JPEG, GIF, and WEBP.</small>
+            </div>
+
+            <div style="text-align: center; margin: 15px 0; font-weight: 600; color: var(--muted); font-size: 0.9rem;">
+                — OR —
+            </div>
+
+            <!-- Replace Image URL Input -->
+            <div class="form-group">
+                <label for="image_url" class="form-label">Change Image URL</label>
+                <input type="url" id="image_url" name="image_url" class="form-input" 
+                       value="{{ product.image_url if not product.image_url.startswith('images/') else '' }}" 
+                       placeholder="https://example.com/new-image.jpg">
+                <small style="color: var(--muted); font-size: 0.8rem;">Enter a web link to replace image (optional).</small>
+            </div>
+
+            <!-- Description Textarea Input -->
+            <div class="form-group">
+                <label for="description" class="form-label">Description</label>
+                <textarea id="description" name="description" class="form-input" rows="5" 
+                          minlength="20" required style="resize: vertical;">{{ product.description }}</textarea>
+                <small style="color: var(--muted); font-size: 0.8rem;">Minimum 20 characters required.</small>
+            </div>
+
+            <!-- Form Submit Buttons -->
+            <div style="display: flex; gap: 15px; margin-top: 30px;">
+                <button type="submit" class="btn btn-primary" style="flex: 2;">Save Changes</button>
+                <a href="{{ url_for('products') }}" class="btn btn-secondary" style="flex: 1; text-align: center;">Cancel</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}

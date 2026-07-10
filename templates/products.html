@@ -1,0 +1,131 @@
+<!-- Extend the master layout from base.html -->
+{% extends "base.html" %}
+
+<!-- Inject child content into the 'content' block of base.html -->
+{% block content %}
+<div class="container">
+    
+    <!-- Header of the Products section -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px;">
+        <h2 class="section-title" style="margin-bottom: 0;">Our Product Catalog</h2>
+        
+        <!-- Add New Product Button (Visible ONLY to Admins) -->
+        {% if session.get('role') == 'admin' %}
+            <a href="{{ url_for('add_product') }}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+                ➕ Add New Product
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Search & Sort Filter Control Form (Submits to /products via GET) -->
+    <form method="GET" action="{{ url_for('products') }}" 
+          style="display: flex; gap: 15px; margin-bottom: 45px; flex-wrap: wrap; align-items: center; background-color: var(--white); padding: 20px; border-radius: var(--border-radius); border: 1px solid var(--border-color); box-shadow: var(--shadow);">
+        
+        <!-- Search Input Bar -->
+        <div style="flex: 2; min-width: 250px; display: flex; flex-direction: column; gap: 5px;">
+            <label for="search" style="font-size: 0.85rem; font-weight: 700; color: var(--dark); text-transform: uppercase; letter-spacing: 0.5px;">Search Products</label>
+            <input type="text" id="search" name="search" class="form-input" 
+                   placeholder="Search by product name or category..." value="{{ search }}">
+        </div>
+        
+        <!-- Sorting Selection Dropdown -->
+        <div style="flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 5px;">
+            <label for="sort" style="font-size: 0.85rem; font-weight: 700; color: var(--dark); text-transform: uppercase; letter-spacing: 0.5px;">Sort By</label>
+            <select id="sort" name="sort" class="form-input" style="padding: 11px 16px; background-color: var(--white);">
+                <option value="" {% if not sort %}selected{% endif %}>Recently Added</option>
+                <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>Name (A-Z)</option>
+            </select>
+        </div>
+        
+        <!-- Filter Action Buttons -->
+        <div style="display: flex; gap: 10px; align-self: flex-end; margin-top: 5px;">
+            <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">Filter</button>
+            {% if search or sort %}
+                <!-- A simple link to clear search filters and reload page -->
+                <a href="{{ url_for('products') }}" class="btn btn-secondary" style="padding: 12px 24px; text-decoration: none;">
+                    Clear
+                </a>
+            {% endif %}
+        </div>
+    </form>
+
+    <!-- Product Grid Container -->
+    {% if products %}
+        <div class="product-grid">
+            
+            <!-- Jinja2 Loop: Iterates through each product fetched from MySQL -->
+            {% for product in products %}
+                <div class="product-card">
+                    <!-- Product Image -->
+                    <div class="product-image-container">
+                        {% if product.image_url.startswith('http') %}
+                            <!-- If image_url is an external web link -->
+                            <img src="{{ product.image_url }}" alt="{{ product.name }}">
+                        {% else %}
+                            <!-- If image_url is stored in server static assets -->
+                            <img src="{{ url_for('static', filename=product.image_url) }}" alt="{{ product.name }}">
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Product Details -->
+                    <div class="product-details">
+                        <!-- Category Indicator -->
+                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.5px;">
+                            {{ product.category }}
+                        </span>
+                        
+                        <h3 class="product-name" style="margin-top: 5px;">{{ product.name }}</h3>
+                        <p class="product-price">${{ "%.2f" | format(product.price) }}</p>
+                        
+                        <!-- Stock Status Badges -->
+                        <div style="margin-bottom: 15px;">
+                            {% if product.stock == 0 %}
+                                <span class="stock-badge stock-out">Out of Stock</span>
+                            {% elif product.stock <= 5 %}
+                                <span class="stock-badge stock-low">Low Stock ({{ product.stock }} Left)</span>
+                            {% else %}
+                                <span class="stock-badge stock-in">In Stock</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="product-desc">{{ product.description | truncate(90) }}</p>
+                        
+                        <!-- Action Buttons -->
+                        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
+                            <a href="{{ url_for('product_details', id=product.id) }}" class="btn btn-primary btn-card" style="text-align: center; text-decoration: none;">
+                                View Details
+                            </a>
+                            
+                            <!-- Admin specific action shortcuts -->
+                            {% if session.get('role') == 'admin' %}
+                                <div style="display: flex; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 5px;">
+                                    <a href="{{ url_for('edit_product', id=product.id) }}" class="btn btn-secondary btn-card" style="text-align: center; text-decoration: none; padding: 6px;">
+                                        ✏️ Edit
+                                    </a>
+                                    <a href="{{ url_for('delete_product', id=product.id) }}" class="btn btn-danger btn-card" style="text-align: center; text-decoration: none; padding: 6px;"
+                                       onclick="return confirm('Are you sure you want to delete this product?');">
+                                        🗑️ Delete
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+
+        </div>
+    {% else %}
+        <!-- Displayed if database queries return empty results -->
+        <div style="text-align: center; padding: 60px 20px; background-color: var(--white); border-radius: var(--border-radius); border: 1px solid var(--border-color); box-shadow: var(--shadow);">
+            <div style="font-size: 3rem; margin-bottom: 20px;">🔍</div>
+            <h3 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 10px;">No Products Found</h3>
+            <p style="color: var(--muted); max-width: 400px; margin: 0 auto 20px;">
+                We couldn't find any products matching your search criteria. Try modifying your filters or search keywords.
+            </p>
+            <a href="{{ url_for('products') }}" class="btn btn-primary">Reset Catalog</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

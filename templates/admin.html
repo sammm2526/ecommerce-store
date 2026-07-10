@@ -1,0 +1,77 @@
+<!-- Extend the master layout from base.html -->
+{% extends "base.html" %}
+
+<!-- Inject child content into the 'content' block of base.html -->
+{% block content %}
+<div class="container">
+    
+    <!-- Admin Header Section -->
+    <div style="margin-bottom: 40px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px;">
+        <h1 style="font-size: 2.25rem; font-weight: 800; color: var(--dark);">Welcome Admin, {{ session.get('username') }}!</h1>
+        <p style="color: var(--muted); margin-top: 5px;">Manage products, orders, and user privileges from this dashboard control panel.</p>
+    </div>
+
+    <!-- Stats Section -->
+    <div style="margin-bottom: 40px;">
+        <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 20px; color: var(--dark);">Store Statistics</h2>
+        <div class="features-grid">
+            <!-- Stat Card 1: Total Products -->
+            <div class="feature-card" style="padding: 20px; border-left: 4px solid var(--primary);">
+                <p style="color: var(--muted); font-size: 0.9rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Total Products</p>
+                <p style="font-size: 2.25rem; font-weight: 800; color: var(--dark); margin-top: 10px;">{{ total_products }}</p>
+            </div>
+
+            <!-- Stat Card 2: Total Users -->
+            <div class="feature-card" style="padding: 20px; border-left: 4px solid var(--success);">
+                <p style="color: var(--muted); font-size: 0.9rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Registered Users</p>
+                <p style="font-size: 2.25rem; font-weight: 800; color: var(--dark); margin-top: 10px;">{{ total_users }}</p>
+            </div>
+
+            <!-- Stat Card 3: Total Admins -->
+            <div class="feature-card" style="padding: 20px; border-left: 4px solid #f2994a;">
+                <p style="color: var(--muted); font-size: 0.9rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Administrators</p>
+                <p style="font-size: 2.25rem; font-weight: 800; color: var(--dark); margin-top: 10px;">{{ total_admins }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Operations Grid -->
+    <div style="margin-bottom: 40px;">
+        <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 20px; color: var(--dark);">Quick Actions</h2>
+        <div class="features-grid">
+            
+            <!-- Action Card 1: Manage Products -->
+            <div class="feature-card" style="text-align: left;">
+                <div class="feature-icon" style="text-align: left; font-size: 2rem;">📦</div>
+                <h3 style="margin-bottom: 10px; font-size: 1.25rem; font-weight: 700;">Manage Products</h3>
+                <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 20px;">Create, update details, adjust inventory levels, and delete products from the public catalog.</p>
+                <!-- Redirects directly to the products page where admin functions are active -->
+                <a href="{{ url_for('products') }}" class="btn btn-primary" style="display: block; width: 100%;">
+                    Open Product Manager
+                </a>
+            </div>
+
+            <!-- Action Card 2: View Orders -->
+            <div class="feature-card" style="text-align: left;">
+                <div class="feature-icon" style="text-align: left; font-size: 2rem;">🛍️</div>
+                <h3 style="margin-bottom: 10px; font-size: 1.25rem; font-weight: 700;">View Orders</h3>
+                <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 20px;">Track customers' shopping invoice details, delivery tracking status, and history.</p>
+                <button class="btn btn-primary" style="width: 100%;" onclick="alert('View Orders is coming soon in a future milestone!')">
+                    Open Orders Log
+                </button>
+            </div>
+
+            <!-- Action Card 3: View Users -->
+            <div class="feature-card" style="text-align: left;">
+                <div class="feature-icon" style="text-align: left; font-size: 2rem;">👥</div>
+                <h3 style="margin-bottom: 10px; font-size: 1.25rem; font-weight: 700;">View Users</h3>
+                <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 20px;">Review user profiles, registration details, logs, and account privilege levels.</p>
+                <button class="btn btn-primary" style="width: 100%;" onclick="alert('View Users is coming soon in a future milestone!')">
+                    Open User Registry
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
